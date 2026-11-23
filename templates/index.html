@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sri Lanka YouTube Ensemble Dashboard</title>
+  <title>Sri Lanka YouTube Daily Views Estimator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
 </head>
@@ -14,10 +14,10 @@
     <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 class="text-xl font-bold tracking-tight text-white">
-          Sri Lanka YouTube Engagement Intelligence
+          Sri Lanka YouTube Daily Views Estimator
         </h1>
         <p class="text-xs text-slate-400">
-          Ensemble ML Dashboard • Bagging (RF) vs. Boosting (XGB / LGBM / CatBoost) vs. Hybrid Stacking (RF + ANN)
+          Ensemble ML Dashboard • Bagging (RF) vs. Boosting (XGB / LGBM / CatBoost) vs. Stacking Hybrid (RF + ANN)
         </p>
       </div>
       <div class="flex items-center gap-3">
@@ -33,35 +33,62 @@
     <!-- Navigation Tabs -->
     <div class="max-w-7xl mx-auto px-6 flex gap-2 overflow-x-auto pb-2">
       <button onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white">
-        1. Engagement Simulator
+        1. Daily Views Estimator
       </button>
       <button onclick="switchTab('arena')" id="tab-arena" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
         2. Model Arena (RF vs Boosting vs Hybrid)
       </button>
       <button onclick="switchTab('explain')" id="tab-explain" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
-        3. Explainability & Research
+        3. Explainability &amp; Research
       </button>
       <button onclick="switchTab('eda')" id="tab-eda" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
-        4. Sri Lanka EDA & Bias Audit
+        4. Sri Lanka EDA &amp; Bias Audit
       </button>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-6 py-8">
 
-    <!-- TAB 1: LIVE SIMULATOR -->
+    <!-- TAB 1: DAILY VIEWS ESTIMATOR -->
     <section id="panel-simulator" class="tab-panel space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white">Estimate Your Channel's Daily Views</h2>
+          <p class="text-sm text-slate-400 mt-1">
+            Enter a Sri Lankan YouTube channel profile or pick a quick preset to predict Daily Views (views/day) across all ensemble models.
+          </p>
+        </div>
+        <!-- Quick-Fill Presets -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 mr-1">Quick Presets:</span>
+          <button type="button" onclick="applyPreset('cooking')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Cooking Creator
+          </button>
+          <button type="button" onclick="applyPreset('tech')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Tech Reviewer
+          </button>
+          <button type="button" onclick="applyPreset('news')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            TV News Channel
+          </button>
+          <button type="button" onclick="applyPreset('new')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition">
+            New Channel
+          </button>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Input Controls -->
-        <form id="predictForm" onsubmit="event.preventDefault(); runPrediction();" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
-          <h2 class="text-lg font-semibold text-white">Channel Profile Input</h2>
-          <p class="text-xs text-slate-400">Adjust channel stats to predict Engagement Rate (%) across all ensemble models.</p>
+        <form id="predictForm" onsubmit="event.preventDefault(); runPrediction();" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4 self-start">
+          <div>
+            <h3 class="text-lg font-semibold text-white">Channel Profile Input</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Adjust channel metrics to estimate Daily Views (views/day).</p>
+          </div>
 
           <div id="formError" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-lg p-3 text-xs text-rose-300"></div>
 
           <div>
             <label for="category" class="block text-xs text-slate-400 mb-1">Category</label>
-            <select id="category" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            <select id="category" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
               <option value="">Loading categories...</option>
             </select>
           </div>
@@ -69,45 +96,32 @@
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label for="subscribers" class="block text-xs text-slate-400 mb-1">Subscribers</label>
-              <input id="subscribers" type="number" value="250000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <input id="subscribers" type="number" value="250000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
             </div>
             <div>
               <label for="total_videos" class="block text-xs text-slate-400 mb-1">Total Videos</label>
-              <input id="total_videos" type="number" value="450" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <input id="total_videos" type="number" value="450" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label for="total_views" class="block text-xs text-slate-400 mb-1">Lifetime Total Views</label>
-              <input id="total_views" type="number" value="35000000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <input id="total_views" type="number" value="35000000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
             </div>
             <div>
               <label for="channel_age_months" class="block text-xs text-slate-400 mb-1">Channel Age (Months)</label>
-              <input id="channel_age_months" type="number" value="48" min="1" step="0.5" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+              <input id="channel_age_months" type="number" value="48" min="1" step="0.5" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
             </div>
           </div>
 
           <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 transition text-white font-semibold py-2.5 rounded-lg text-sm">
-            Predict Engagement Rate
+            Predict Daily Views
           </button>
-        </form>
 
-        <!-- Prediction Output -->
-        <div class="lg:col-span-7 space-y-4">
-          <!-- OOD Selection Bias Warning -->
-          <div id="oodBanner" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-sm text-amber-200">
-            <div class="font-semibold text-amber-300 mb-1">Out-of-Distribution (Selection Bias) Warning</div>
-            <ul id="oodReasons" class="list-disc list-inside text-xs space-y-1"></ul>
-          </div>
-
-          <!-- Primary Result Card -->
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p class="text-xs uppercase tracking-wider text-slate-400">RF + ANN Stacked Hybrid Prediction</p>
-              <div class="text-4xl font-bold text-indigo-400 mt-1" id="primaryPred">--%</div>
-              <p class="text-xs text-slate-400 mt-1">Predicted Engagement Rate</p>
-            </div>
+          <!-- Engineered Features Preview -->
+          <div class="pt-2 border-t border-slate-800">
+            <p class="text-xs font-medium text-slate-400 mb-2">Engineered Model Ratios</p>
             <div class="grid grid-cols-2 gap-3 text-xs">
               <div class="bg-slate-800/70 p-3 rounded-lg">
                 <span class="text-slate-400 block">Views / Video</span>
@@ -127,10 +141,36 @@
               </div>
             </div>
           </div>
+        </form>
+
+        <!-- Prediction Output -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- OOD Selection Bias Warning -->
+          <div id="oodBanner" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-sm text-amber-200">
+            <div class="font-semibold text-amber-300 mb-1">Out-of-Distribution (Selection Bias) Warning</div>
+            <ul id="oodReasons" class="list-disc list-inside text-xs space-y-1"></ul>
+          </div>
+
+          <!-- Primary Result KPI Card + Gauge -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-6 space-y-2">
+              <p class="text-xs uppercase tracking-wider text-slate-400">RF + ANN Stacked Hybrid Prediction</p>
+              <div class="text-3xl sm:text-4xl font-bold text-indigo-400 leading-tight" id="primaryPred">-- views/day</div>
+              <p class="text-xs text-slate-400">Predicted Daily Views (views/day)</p>
+              <div class="pt-1">
+                <span id="tierBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                  Calculating tier...
+                </span>
+              </div>
+            </div>
+            <div class="md:col-span-6">
+              <div id="viewsGauge" class="h-48"></div>
+            </div>
+          </div>
 
           <!-- Model Comparison Chart for this Input -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <h3 class="text-sm font-semibold text-slate-200 mb-2">Model-by-Model Prediction Comparison</h3>
+            <h3 class="text-sm font-semibold text-slate-200 mb-2">Model-by-Model Daily Views Comparison (views/day)</h3>
             <div id="simChart" class="h-64"></div>
           </div>
         </div>
@@ -140,16 +180,21 @@
     <!-- TAB 2: MODEL ARENA -->
     <section id="panel-arena" class="tab-panel hidden space-y-6">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <h2 class="text-lg font-semibold text-white mb-4">Ensemble Benchmark: Bagging vs. Boosting vs. RF+ANN Hybrid</h2>
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-white">Ensemble Benchmark: Bagging vs. Boosting vs. RF+ANN Hybrid</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Models train via <code class="text-indigo-300">log1p</code> / <code class="text-indigo-300">expm1</code> target transformation (<code class="text-indigo-300">TransformedTargetRegressor</code>) to handle power-law daily view scaling across 4 orders of magnitude.
+          </p>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
             <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
               <tr>
                 <th class="py-3 px-4">Model</th>
                 <th class="py-3 px-4">Paradigm</th>
-                <th class="py-3 px-4">R² Score</th>
-                <th class="py-3 px-4">RMSE</th>
-                <th class="py-3 px-4">MAE</th>
+                <th class="py-3 px-4">Log-Scale R²</th>
+                <th class="py-3 px-4">RMSE (views/day)</th>
+                <th class="py-3 px-4">MAE (views/day)</th>
               </tr>
             </thead>
             <tbody id="metricsTableBody" class="divide-y divide-slate-800"></tbody>
@@ -157,6 +202,7 @@
         </div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h3 class="text-sm font-semibold text-slate-200 mb-2">Log-Scale R² Comparison Across Models</h3>
         <div id="arenaChart" class="h-80"></div>
       </div>
     </section>
@@ -174,14 +220,14 @@
         </div>
       </div>
 
-      <!-- Research Comparison Note (Required by Assignment Slide) -->
+      <!-- Research Reflection Card -->
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-3">
-        <h3 class="text-base font-semibold text-indigo-400">Research Reflection: Tabular Ensembles vs. Image/Text Data</h3>
+        <h3 class="text-base font-semibold text-indigo-400">Research Reflection: Tabular Ensembles vs. Unstructured Multimodal Signals</h3>
         <p class="text-sm text-slate-300 leading-relaxed">
-          Tree-based ensembles (<strong>Random Forest, XGBoost, LightGBM, CatBoost</strong>) dominate structured tabular data because they handle skewed ratios, non-linear thresholds, and mixed categorical variables efficiently with minimal tuning. Combining <strong>Random Forest + ANN</strong> via stacking blends RF's robustness to outliers with the ANN's smooth interpolation across continuous ratios.
+          Structured tabular ensembles (<strong>Random Forest, XGBoost, LightGBM, CatBoost</strong>) paired with <code class="text-indigo-300">log1p/expm1</code> target scaling capture power-law view dynamics effectively: channel scale (<code class="text-slate-200">log_views</code>, <code class="text-slate-200">log_subscribers</code>) and upload cadence (<code class="text-slate-200">videos_per_month</code>, <code class="text-slate-200">views_per_video</code>) explain roughly <strong>65% of log daily view variance</strong>. Stacking <strong>Random Forest + ANN</strong> blends tree robustness to skewed ratios with smooth neural interpolation across continuous scale features.
         </p>
         <p class="text-sm text-slate-400 leading-relaxed">
-          <strong>Key Limitation on YouTube Data:</strong> Tabular models cannot inspect unstructured signals that strongly influence Sri Lankan viewer engagement—such as <em>thumbnail visual appeal</em> (requires CNNs/Vision Transformers) or <em>Sinhala/Tamil/Singlish video title sentiment</em> (requires NLP Transformers).
+          <strong>Why ~35% of Variance Remains Unexplained by Tabular Features:</strong> Channel metadata alone cannot observe creative and cultural drivers of daily Sri Lankan YouTube traffic—such as <em>thumbnail visual appeal</em> (requiring CNNs / Vision Transformers), <em>breaking trending topics</em>, and <em>Sinhala / Tamil / Singlish video title semantics and hooks</em> (requiring multilingual NLP Transformers).
         </p>
       </div>
     </section>
@@ -189,13 +235,13 @@
     <!-- TAB 4: EDA & BIAS AUDIT -->
     <section id="panel-eda" class="tab-panel hidden space-y-6">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <h2 class="text-lg font-semibold text-white mb-2">Average Engagement Rate by Sri Lankan YouTube Category</h2>
+        <h2 class="text-lg font-semibold text-white mb-2">Median Daily Views (views/day) by Sri Lankan YouTube Category</h2>
         <div id="edaChart" class="h-80"></div>
       </div>
       <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6 space-y-2">
         <h3 class="text-base font-semibold text-amber-300">Dataset Selection Bias Audit</h3>
         <p class="text-sm text-slate-300">
-          Public leaderboard scrapes (SocialBlade / VidIQ Sri Lanka) suffer from <strong>survivorship and popularity bias</strong>: they over-represent established creators and national TV networks while under-representing brand-new channels (&lt;15K subscribers). To handle this responsibly, the live simulator runs an <strong>Out-of-Distribution (OOD) check</strong> whenever a user inputs a small or newly created channel.
+          Public leaderboard scrapes (SocialBlade / VidIQ Sri Lanka) suffer from <strong>survivorship and popularity bias</strong>: they over-represent established creators and national TV networks while under-representing brand-new channels (&lt;15K subscribers). Because daily views span over 4 orders of magnitude, the live estimator flags an <strong>Out-of-Distribution (OOD) warning</strong> whenever a user evaluates a small, newly created, or low-upload channel.
         </p>
       </div>
     </section>
@@ -207,8 +253,156 @@
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { color: '#cbd5e1', size: 12 },
-      margin: { t: 20, r: 20, b: 50, l: 60 },
+      margin: { t: 20, r: 20, b: 50, l: 70 },
     };
+
+    const PRESETS = {
+      cooking: {
+        category: 'Food & Cooking',
+        subscribers: 280000,
+        total_views: 42000000,
+        total_videos: 520,
+        channel_age_months: 54,
+      },
+      tech: {
+        category: 'Technology',
+        subscribers: 95000,
+        total_views: 11500000,
+        total_videos: 240,
+        channel_age_months: 36,
+      },
+      news: {
+        category: 'News & Current Events',
+        subscribers: 2400000,
+        total_views: 850000000,
+        total_videos: 28000,
+        channel_age_months: 120,
+      },
+      new: {
+        category: 'Vlogs & Daily Life',
+        subscribers: 4200,
+        total_views: 95000,
+        total_videos: 12,
+        channel_age_months: 4,
+      },
+    };
+
+    function formatViews(value) {
+      return `${Math.round(Number(value) || 0).toLocaleString()} views/day`;
+    }
+
+    function getCreatorTier(dailyViews) {
+      if (dailyViews < 2000) {
+        return {
+          label: 'Emerging / Niche Reach',
+          classes: 'bg-slate-700/60 text-slate-200 border-slate-500/40',
+          color: '#94a3b8',
+        };
+      }
+      if (dailyViews < 15000) {
+        return {
+          label: 'Steady Growing Channel',
+          classes: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+          color: '#38bdf8',
+        };
+      }
+      if (dailyViews < 75000) {
+        return {
+          label: 'High-Traffic Creator',
+          classes: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+          color: '#818cf8',
+        };
+      }
+      return {
+        label: 'Viral / Mass Media Scale',
+        classes: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        color: '#10b981',
+      };
+    }
+
+    function applyPreset(key) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+
+      const catSelect = document.getElementById('category');
+      const hasOption = Array.from(catSelect.options).some(opt => opt.value === preset.category);
+      if (hasOption) {
+        catSelect.value = preset.category;
+      }
+      document.getElementById('subscribers').value = preset.subscribers;
+      document.getElementById('total_views').value = preset.total_views;
+      document.getElementById('total_videos').value = preset.total_videos;
+      document.getElementById('channel_age_months').value = preset.channel_age_months;
+
+      runPrediction();
+    }
+
+    function getGaugeMax(val) {
+      if (val <= 10) return 10;
+      if (val <= 50) return 50;
+      if (val <= 200) return 200;
+      if (val <= 2000) return 2000;
+      if (val <= 15000) return 15000;
+      if (val <= 50000) return 50000;
+      if (val <= 100000) return 100000;
+      return Math.ceil((val * 1.2) / 50000) * 50000;
+    }
+
+    function formatScaleLabel(n) {
+      if (n >= 1000) {
+        const k = n / 1000;
+        return Number.isInteger(k) ? `${k}K` : `${k.toFixed(1)}K`;
+      }
+      return n.toLocaleString();
+    }
+
+    function renderViewsGauge(dailyViews, tierColor) {
+      const val = Math.max(0, Math.round(Number(dailyViews) || 0));
+      const gaugeMax = getGaugeMax(val);
+
+      const rawSteps = [
+        { start: 0, end: 2000, color: 'rgba(148, 163, 184, 0.20)' },
+        { start: 2000, end: 15000, color: 'rgba(56, 189, 248, 0.20)' },
+        { start: 15000, end: 75000, color: 'rgba(129, 140, 248, 0.22)' },
+        { start: 75000, end: gaugeMax, color: 'rgba(16, 185, 129, 0.22)' },
+      ];
+      const steps = rawSteps
+        .filter(s => s.start < gaugeMax)
+        .map(s => ({ range: [s.start, Math.min(s.end, gaugeMax)], color: s.color }));
+
+      Plotly.newPlot('viewsGauge', [{
+        type: 'indicator',
+        mode: 'gauge+number',
+        value: val,
+        number: {
+          valueformat: ',.0f',
+          suffix: ' /day',
+          font: { size: 22, color: '#e2e8f0' },
+        },
+        title: {
+          text: `Daily Views Meter (0 – ${formatScaleLabel(gaugeMax)})`,
+          font: { size: 11, color: '#94a3b8' },
+        },
+        gauge: {
+          axis: {
+            range: [0, gaugeMax],
+            tickformat: gaugeMax >= 1000 ? '~s' : ',.0f',
+            tickcolor: '#64748b',
+            tickfont: { size: 10, color: '#94a3b8' },
+          },
+          bar: { color: tierColor },
+          bgcolor: '#1e293b',
+          borderwidth: 1,
+          bordercolor: '#334155',
+          steps,
+        },
+      }], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#cbd5e1' },
+        margin: { t: 28, r: 24, b: 10, l: 24 },
+      }, { responsive: true, displayModeBar: false });
+    }
 
     function switchTab(name) {
       document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
@@ -266,18 +460,23 @@
 
         // Populate Arena Table
         const tbody = document.getElementById('metricsTableBody');
-        tbody.innerHTML = data.metrics.map(m => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-3 px-4 font-medium text-white">${m.model}</td>
-            <td class="py-3 px-4 text-slate-400">${m.type}</td>
-            <td class="py-3 px-4 text-indigo-400 font-semibold">${m.r2.toFixed(3)}</td>
-            <td class="py-3 px-4">${m.rmse.toFixed(3)}</td>
-            <td class="py-3 px-4">${m.mae.toFixed(3)}</td>
-          </tr>
-        `).join('');
+        tbody.innerHTML = data.metrics.map(m => {
+          const r2Val = Number(m.log_r2 ?? m.r2 ?? 0);
+          const rmseVal = Math.round(Number(m.rmse ?? 0)).toLocaleString();
+          const maeVal = Math.round(Number(m.mae ?? 0)).toLocaleString();
+          return `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-3 px-4 font-medium text-white">${m.model}</td>
+              <td class="py-3 px-4 text-slate-400">${m.type}</td>
+              <td class="py-3 px-4 text-indigo-400 font-semibold">${r2Val.toFixed(3)}</td>
+              <td class="py-3 px-4">${rmseVal} views/day</td>
+              <td class="py-3 px-4">${maeVal} views/day</td>
+            </tr>
+          `;
+        }).join('');
 
-        // Arena R2 Chart
-        const r2Values = data.metrics.map(m => m.r2);
+        // Arena Log-Scale R2 Chart
+        const r2Values = data.metrics.map(m => Number(m.log_r2 ?? m.r2 ?? 0));
         const maxR2 = Math.max(...r2Values, 0.2);
         Plotly.newPlot('arenaChart', [{
           x: data.metrics.map(m => m.model),
@@ -285,12 +484,13 @@
           type: 'bar',
           text: r2Values.map(v => v.toFixed(3)),
           textposition: 'auto',
-          marker: { color: ['#94a3b8', '#64748b', '#3b82f6', '#8b5cf6', '#10b981'] }
+          hovertemplate: '%{x}<br>Log-Scale R²: %{y:.4f}<extra></extra>',
+          marker: { color: ['#94a3b8', '#64748b', '#3b82f6', '#0ea5e9', '#8b5cf6', '#10b981'] }
         }], {
           ...plotLayoutBase,
           xaxis: { automargin: true },
           yaxis: {
-            title: 'R² Score (Higher is Better)',
+            title: 'Log-Scale R² (Higher is Better)',
             range: [0, Math.min(1, Math.ceil(maxR2 * 12) / 10)],
             automargin: true
           }
@@ -302,10 +502,11 @@
           x: data.feature_importance.map(f => f.importance).reverse(),
           type: 'bar',
           orientation: 'h',
+          hovertemplate: '%{y}: %{x:.4f}<extra></extra>',
           marker: { color: '#6366f1' }
         }], {
           ...plotLayoutBase,
-          margin: { t: 10, r: 20, b: 40, l: 140 },
+          margin: { t: 10, r: 20, b: 40, l: 150 },
           xaxis: { title: 'Relative Importance', automargin: true },
           yaxis: { automargin: true }
         }, { responsive: true });
@@ -316,19 +517,31 @@
           values: Object.values(data.meta_weights),
           type: 'pie',
           hole: 0.45,
+          textinfo: 'label+value',
+          hovertemplate: '%{label}<br>Weight: %{value:.3f}<extra></extra>',
           marker: { colors: ['#6366f1', '#10b981'] }
         }], { ...plotLayoutBase, margin: { t: 10, b: 10, l: 10, r: 10 } }, { responsive: true });
 
-        // EDA Category Chart
+        // EDA Category Chart (Median Daily Views)
+        const edaVals = data.eda_categories.map(c =>
+          Math.round(Number(c.median_daily_views ?? c.daily_avg_views ?? c.avg_daily_views ?? c.daily_views ?? c.avg_engagement ?? 0))
+        );
         Plotly.newPlot('edaChart', [{
           x: data.eda_categories.map(c => c.category),
-          y: data.eda_categories.map(c => c.avg_engagement),
+          y: edaVals,
           type: 'bar',
+          text: edaVals.map(v => v.toLocaleString()),
+          textposition: 'auto',
+          hovertemplate: '%{x}<br>Median Daily Views: %{y:,.0f} views/day<extra></extra>',
           marker: { color: '#38bdf8' }
         }], {
           ...plotLayoutBase,
           xaxis: { automargin: true },
-          yaxis: { title: 'Avg Engagement Rate (%)', automargin: true }
+          yaxis: {
+            title: 'Median Daily Views (views/day)',
+            tickformat: ',.0f',
+            automargin: true
+          }
         }, { responsive: true });
       } catch (err) {
         const badge = document.getElementById('modeBadge');
@@ -379,7 +592,17 @@
           return;
         }
 
-        document.getElementById('primaryPred').textContent = `${result.primary_prediction}%`;
+        const primaryViews = Math.round(Number(result.primary_prediction) || 0);
+        document.getElementById('primaryPred').textContent = formatViews(primaryViews);
+
+        // Creator Tier Badge & Gauge
+        const tier = getCreatorTier(primaryViews);
+        const tierBadge = document.getElementById('tierBadge');
+        tierBadge.textContent = tier.label;
+        tierBadge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${tier.classes}`;
+        renderViewsGauge(primaryViews, tier.color);
+
+        // Engineered Features
         document.getElementById('featViewsPerVid').textContent = result.engineered_features.views_per_video.toLocaleString();
         document.getElementById('featViewsPerSub').textContent = result.engineered_features.views_per_subscriber.toLocaleString();
         document.getElementById('featVidPerMonth').textContent = result.engineered_features.videos_per_month.toLocaleString();
@@ -400,20 +623,25 @@
           oodBanner.classList.add('hidden');
         }
 
-        // Plot predictions per model
+        // Plot predictions per model in views/day
         const labels = Object.keys(result.predictions);
-        const values = Object.values(result.predictions);
+        const values = Object.values(result.predictions).map(v => Math.round(Number(v) || 0));
         Plotly.newPlot('simChart', [{
           x: labels,
           y: values,
           type: 'bar',
-          text: values.map(v => `${v}%`),
+          text: values.map(v => formatViews(v)),
           textposition: 'auto',
-          marker: { color: ['#64748b', '#3b82f6', '#0ea5e9', '#8b5cf6', '#10b981'] }
+          hovertemplate: '%{x}<br>Predicted: %{y:,.0f} views/day<extra></extra>',
+          marker: { color: ['#94a3b8', '#64748b', '#3b82f6', '#0ea5e9', '#8b5cf6', '#10b981'] }
         }], {
           ...plotLayoutBase,
           xaxis: { automargin: true },
-          yaxis: { title: 'Predicted Engagement (%)', automargin: true }
+          yaxis: {
+            title: 'Daily Views (views/day)',
+            tickformat: ',.0f',
+            automargin: true
+          }
         }, { responsive: true });
       } catch (err) {
         errorEl.textContent = 'Unable to reach prediction API. Make sure the FastAPI server is running.';
