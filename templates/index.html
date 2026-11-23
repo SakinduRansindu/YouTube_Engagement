@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sri Lanka YouTube Ensemble Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white">
+          Sri Lanka YouTube Engagement Intelligence
+        </h1>
+        <p class="text-xs text-slate-400">
+          Ensemble ML Dashboard • Bagging (RF) vs. Boosting (XGB / LGBM / CatBoost) vs. Hybrid Stacking (RF + ANN)
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="modeBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+          Loading status...
+        </span>
+        <button id="reloadBtn" type="button" onclick="reloadModels()" class="px-3 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Reload Models
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-6 flex gap-2 overflow-x-auto pb-2">
+      <button onclick="switchTab('simulator')" id="tab-simulator" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white">
+        1. Engagement Simulator
+      </button>
+      <button onclick="switchTab('arena')" id="tab-arena" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
+        2. Model Arena (RF vs Boosting vs Hybrid)
+      </button>
+      <button onclick="switchTab('explain')" id="tab-explain" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
+        3. Explainability & Research
+      </button>
+      <button onclick="switchTab('eda')" id="tab-eda" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800">
+        4. Sri Lanka EDA & Bias Audit
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+
+    <!-- TAB 1: LIVE SIMULATOR -->
+    <section id="panel-simulator" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Controls -->
+        <form id="predictForm" onsubmit="event.preventDefault(); runPrediction();" class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-white">Channel Profile Input</h2>
+          <p class="text-xs text-slate-400">Adjust channel stats to predict Engagement Rate (%) across all ensemble models.</p>
+
+          <div id="formError" class="hidden bg-rose-500/10 border border-rose-500/40 rounded-lg p-3 text-xs text-rose-300"></div>
+
+          <div>
+            <label for="category" class="block text-xs text-slate-400 mb-1">Category</label>
+            <select id="category" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+              <option value="">Loading categories...</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="subscribers" class="block text-xs text-slate-400 mb-1">Subscribers</label>
+              <input id="subscribers" type="number" value="250000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="total_videos" class="block text-xs text-slate-400 mb-1">Total Videos</label>
+              <input id="total_videos" type="number" value="450" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="total_views" class="block text-xs text-slate-400 mb-1">Lifetime Total Views</label>
+              <input id="total_views" type="number" value="35000000" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label for="channel_age_months" class="block text-xs text-slate-400 mb-1">Channel Age (Months)</label>
+              <input id="channel_age_months" type="number" value="48" min="1" step="0.5" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 transition text-white font-semibold py-2.5 rounded-lg text-sm">
+            Predict Engagement Rate
+          </button>
+        </form>
+
+        <!-- Prediction Output -->
+        <div class="lg:col-span-7 space-y-4">
+          <!-- OOD Selection Bias Warning -->
+          <div id="oodBanner" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-xl p-4 text-sm text-amber-200">
+            <div class="font-semibold text-amber-300 mb-1">Out-of-Distribution (Selection Bias) Warning</div>
+            <ul id="oodReasons" class="list-disc list-inside text-xs space-y-1"></ul>
+          </div>
+
+          <!-- Primary Result Card -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-slate-400">RF + ANN Stacked Hybrid Prediction</p>
+              <div class="text-4xl font-bold text-indigo-400 mt-1" id="primaryPred">--%</div>
+              <p class="text-xs text-slate-400 mt-1">Predicted Engagement Rate</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-800/70 p-3 rounded-lg">
+                <span class="text-slate-400 block">Views / Video</span>
+                <span id="featViewsPerVid" class="font-semibold text-white">--</span>
+              </div>
+              <div class="bg-slate-800/70 p-3 rounded-lg">
+                <span class="text-slate-400 block">Views / Sub</span>
+                <span id="featViewsPerSub" class="font-semibold text-white">--</span>
+              </div>
+              <div class="bg-slate-800/70 p-3 rounded-lg">
+                <span class="text-slate-400 block">Videos / Month</span>
+                <span id="featVidPerMonth" class="font-semibold text-white">--</span>
+              </div>
+              <div class="bg-slate-800/70 p-3 rounded-lg">
+                <span class="text-slate-400 block">Subs / Video</span>
+                <span id="featSubsPerVid" class="font-semibold text-white">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model Comparison Chart for this Input -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-slate-200 mb-2">Model-by-Model Prediction Comparison</h3>
+            <div id="simChart" class="h-64"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODEL ARENA -->
+    <section id="panel-arena" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-4">Ensemble Benchmark: Bagging vs. Boosting vs. RF+ANN Hybrid</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-3 px-4">Model</th>
+                <th class="py-3 px-4">Paradigm</th>
+                <th class="py-3 px-4">R² Score</th>
+                <th class="py-3 px-4">RMSE</th>
+                <th class="py-3 px-4">MAE</th>
+              </tr>
+            </thead>
+            <tbody id="metricsTableBody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <div id="arenaChart" class="h-80"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXPLAINABILITY & RESEARCH -->
+    <section id="panel-explain" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-2">Global Feature Importance (SHAP / Tree)</h3>
+          <div id="featImpChart" class="h-72"></div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+          <h3 class="text-base font-semibold text-white mb-2">RF + ANN Stacking Meta-Learner Weights</h3>
+          <div id="metaWeightChart" class="h-72"></div>
+        </div>
+      </div>
+
+      <!-- Research Comparison Note (Required by Assignment Slide) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-3">
+        <h3 class="text-base font-semibold text-indigo-400">Research Reflection: Tabular Ensembles vs. Image/Text Data</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          Tree-based ensembles (<strong>Random Forest, XGBoost, LightGBM, CatBoost</strong>) dominate structured tabular data because they handle skewed ratios, non-linear thresholds, and mixed categorical variables efficiently with minimal tuning. Combining <strong>Random Forest + ANN</strong> via stacking blends RF's robustness to outliers with the ANN's smooth interpolation across continuous ratios.
+        </p>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          <strong>Key Limitation on YouTube Data:</strong> Tabular models cannot inspect unstructured signals that strongly influence Sri Lankan viewer engagement—such as <em>thumbnail visual appeal</em> (requires CNNs/Vision Transformers) or <em>Sinhala/Tamil/Singlish video title sentiment</em> (requires NLP Transformers).
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 4: EDA & BIAS AUDIT -->
+    <section id="panel-eda" class="tab-panel hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-semibold text-white mb-2">Average Engagement Rate by Sri Lankan YouTube Category</h2>
+        <div id="edaChart" class="h-80"></div>
+      </div>
+      <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-6 space-y-2">
+        <h3 class="text-base font-semibold text-amber-300">Dataset Selection Bias Audit</h3>
+        <p class="text-sm text-slate-300">
+          Public leaderboard scrapes (SocialBlade / VidIQ Sri Lanka) suffer from <strong>survivorship and popularity bias</strong>: they over-represent established creators and national TV networks while under-representing brand-new channels (&lt;15K subscribers). To handle this responsibly, the live simulator runs an <strong>Out-of-Distribution (OOD) check</strong> whenever a user inputs a small or newly created channel.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const plotLayoutBase = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#cbd5e1', size: 12 },
+      margin: { t: 20, r: 20, b: 50, l: 60 },
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const panel = document.getElementById(`panel-${name}`);
+      panel.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('text-slate-400', 'hover:bg-slate-800');
+      });
+      const active = document.getElementById(`tab-${name}`);
+      active.classList.add('bg-indigo-600', 'text-white');
+      active.classList.remove('text-slate-400', 'hover:bg-slate-800');
+
+      // Reliably resize Plotly charts after the tab becomes visible
+      requestAnimationFrame(() => {
+        panel.querySelectorAll('.js-plotly-plot').forEach(chartEl => {
+          Plotly.Plots.resize(chartEl);
+        });
+      });
+    }
+
+    async function loadOverview() {
+      try {
+        const res = await fetch('/api/overview');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // Dynamically populate the category dropdown from the backend
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
+          const catSelect = document.getElementById('category');
+          const currentVal = catSelect.value;
+          catSelect.innerHTML = '';
+          data.categories.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            catSelect.appendChild(opt);
+          });
+          if (data.categories.includes(currentVal)) {
+            catSelect.value = currentVal;
+          } else if (data.categories.includes('Food & Cooking')) {
+            catSelect.value = 'Food & Cooking';
+          }
+        }
+
+        // Update Mode Badge
+        const badge = document.getElementById('modeBadge');
+        badge.textContent = `Engine: ${data.mode}`;
+        if (data.mode.includes('LIVE')) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        }
+
+        // Populate Arena Table
+        const tbody = document.getElementById('metricsTableBody');
+        tbody.innerHTML = data.metrics.map(m => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-3 px-4 font-medium text-white">${m.model}</td>
+            <td class="py-3 px-4 text-slate-400">${m.type}</td>
+            <td class="py-3 px-4 text-indigo-400 font-semibold">${m.r2.toFixed(3)}</td>
+            <td class="py-3 px-4">${m.rmse.toFixed(3)}</td>
+            <td class="py-3 px-4">${m.mae.toFixed(3)}</td>
+          </tr>
+        `).join('');
+
+        // Arena R2 Chart
+        const r2Values = data.metrics.map(m => m.r2);
+        const maxR2 = Math.max(...r2Values, 0.2);
+        Plotly.newPlot('arenaChart', [{
+          x: data.metrics.map(m => m.model),
+          y: r2Values,
+          type: 'bar',
+          text: r2Values.map(v => v.toFixed(3)),
+          textposition: 'auto',
+          marker: { color: ['#94a3b8', '#64748b', '#3b82f6', '#8b5cf6', '#10b981'] }
+        }], {
+          ...plotLayoutBase,
+          xaxis: { automargin: true },
+          yaxis: {
+            title: 'R² Score (Higher is Better)',
+            range: [0, Math.min(1, Math.ceil(maxR2 * 12) / 10)],
+            automargin: true
+          }
+        }, { responsive: true });
+
+        // Feature Importance Chart
+        Plotly.newPlot('featImpChart', [{
+          y: data.feature_importance.map(f => f.feature).reverse(),
+          x: data.feature_importance.map(f => f.importance).reverse(),
+          type: 'bar',
+          orientation: 'h',
+          marker: { color: '#6366f1' }
+        }], {
+          ...plotLayoutBase,
+          margin: { t: 10, r: 20, b: 40, l: 140 },
+          xaxis: { title: 'Relative Importance', automargin: true },
+          yaxis: { automargin: true }
+        }, { responsive: true });
+
+        // Meta-Learner Weights Pie
+        Plotly.newPlot('metaWeightChart', [{
+          labels: Object.keys(data.meta_weights),
+          values: Object.values(data.meta_weights),
+          type: 'pie',
+          hole: 0.45,
+          marker: { colors: ['#6366f1', '#10b981'] }
+        }], { ...plotLayoutBase, margin: { t: 10, b: 10, l: 10, r: 10 } }, { responsive: true });
+
+        // EDA Category Chart
+        Plotly.newPlot('edaChart', [{
+          x: data.eda_categories.map(c => c.category),
+          y: data.eda_categories.map(c => c.avg_engagement),
+          type: 'bar',
+          marker: { color: '#38bdf8' }
+        }], {
+          ...plotLayoutBase,
+          xaxis: { automargin: true },
+          yaxis: { title: 'Avg Engagement Rate (%)', automargin: true }
+        }, { responsive: true });
+      } catch (err) {
+        const badge = document.getElementById('modeBadge');
+        badge.textContent = 'Engine: Error loading overview';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        console.error('Failed to load overview:', err);
+      }
+    }
+
+    async function runPrediction() {
+      const errorEl = document.getElementById('formError');
+      errorEl.classList.add('hidden');
+      errorEl.textContent = '';
+
+      const payload = {
+        category: document.getElementById('category').value,
+        subscribers: Number(document.getElementById('subscribers').value),
+        total_views: Number(document.getElementById('total_views').value),
+        total_videos: Number(document.getElementById('total_videos').value),
+        channel_age_months: Number(document.getElementById('channel_age_months').value),
+      };
+
+      if (
+        !Number.isFinite(payload.subscribers) || payload.subscribers < 1 ||
+        !Number.isFinite(payload.total_views) || payload.total_views < 1 ||
+        !Number.isFinite(payload.total_videos) || payload.total_videos < 1 ||
+        !Number.isFinite(payload.channel_age_months) || payload.channel_age_months < 1
+      ) {
+        errorEl.textContent = 'All numeric inputs must be valid numbers of at least 1.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await res.json();
+
+        if (!res.ok) {
+          const msg = Array.isArray(result.detail)
+            ? result.detail.map(d => `${d.loc?.slice(-1)[0] ?? 'field'}: ${d.msg}`).join('; ')
+            : (result.detail || `Request failed (HTTP ${res.status})`);
+          errorEl.textContent = msg;
+          errorEl.classList.remove('hidden');
+          return;
+        }
+
+        document.getElementById('primaryPred').textContent = `${result.primary_prediction}%`;
+        document.getElementById('featViewsPerVid').textContent = result.engineered_features.views_per_video.toLocaleString();
+        document.getElementById('featViewsPerSub').textContent = result.engineered_features.views_per_subscriber.toLocaleString();
+        document.getElementById('featVidPerMonth').textContent = result.engineered_features.videos_per_month.toLocaleString();
+        document.getElementById('featSubsPerVid').textContent = result.engineered_features.subscribers_per_video.toLocaleString();
+
+        // OOD Warning Toggle
+        const oodBanner = document.getElementById('oodBanner');
+        const oodReasons = document.getElementById('oodReasons');
+        if (result.ood_warning.is_ood) {
+          oodBanner.classList.remove('hidden');
+          oodReasons.innerHTML = '';
+          result.ood_warning.reasons.forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = r;
+            oodReasons.appendChild(li);
+          });
+        } else {
+          oodBanner.classList.add('hidden');
+        }
+
+        // Plot predictions per model
+        const labels = Object.keys(result.predictions);
+        const values = Object.values(result.predictions);
+        Plotly.newPlot('simChart', [{
+          x: labels,
+          y: values,
+          type: 'bar',
+          text: values.map(v => `${v}%`),
+          textposition: 'auto',
+          marker: { color: ['#64748b', '#3b82f6', '#0ea5e9', '#8b5cf6', '#10b981'] }
+        }], {
+          ...plotLayoutBase,
+          xaxis: { automargin: true },
+          yaxis: { title: 'Predicted Engagement (%)', automargin: true }
+        }, { responsive: true });
+      } catch (err) {
+        errorEl.textContent = 'Unable to reach prediction API. Make sure the FastAPI server is running.';
+        errorEl.classList.remove('hidden');
+        console.error('Prediction failed:', err);
+      }
+    }
+
+    async function reloadModels() {
+      const btn = document.getElementById('reloadBtn');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Reloading...';
+      try {
+        await fetch('/api/reload', { method: 'POST' });
+        await loadOverview();
+        await runPrediction();
+      } catch (err) {
+        console.error('Reload failed:', err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    // Initialize dashboard on load (populate categories before running first prediction)
+    async function initDashboard() {
+      await loadOverview();
+      await runPrediction();
+    }
+    initDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+{
+  "metrics": [
+    {
+      "model": "Decision Tree (Baseline)",
+      "type": "Single Tree",
+      "r2": 0.0319,
+      "rmse": 2.614,
+      "mae": 1.8971
+    },
+    {
+      "model": "Random Forest (Bagging)",
+      "type": "Bagging",
+      "r2": 0.1641,
+      "rmse": 2.4289,
+      "mae": 1.8391
+    },
+    {
+      "model": "CatBoost (Boosting)",
+      "type": "Boosting",
+      "r2": 0.1334,
+      "rmse": 2.4731,
+      "mae": 1.8669
+    },
+    {
+      "model": "RF + ANN Hybrid (Stacking)",
+      "type": "Stacking Hybrid",
+      "r2": 0.1588,
+      "rmse": 2.4366,
+      "mae": 1.8324
+    }
+  ],
+  "meta_weights": {
+    "Random Forest": 0.794,
+    "ANN (MLPRegressor)": 0.206
+  },
+  "feature_importance": [
+    {
+      "feature": "category",
+      "importance": 0.3389
+    },
+    {
+      "feature": "log_videos",
+      "importance": 0.1436
+    },
+    {
+      "feature": "views_per_subscriber",
+      "importance": 0.1355
+    },
+    {
+      "feature": "Videos",
+      "importance": 0.1101
+    },
+    {
+      "feature": "videos_per_month",
+      "importance": 0.0714
+    },
+    {
+      "feature": "channel_age_months",
+      "importance": 0.047
+    },
+    {
+      "feature": "subscribers_per_video",
+      "importance": 0.0415
+    },
+    {
+      "feature": "views_per_video",
+      "importance": 0.0333
+    }
+  ],
+  "eda_categories": [
+    {
+      "category": "Gaming",
+      "avg_engagement": 6.63,
+      "channels": 52
+    },
+    {
+      "category": "Comedy",
+      "avg_engagement": 4.19,
+      "channels": 28
+    },
+    {
+      "category": "Technology",
+      "avg_engagement": 4.09,
+      "channels": 65
+    },
+    {
+      "category": "Pets & Animals",
+      "avg_engagement": 3.9,
+      "channels": 24
+    },
+    {
+      "category": "Music",
+      "avg_engagement": 3.86,
+      "channels": 153
+    },
+    {
+      "category": "Animation",
+      "avg_engagement": 3.52,
+      "channels": 15
+    },
+    {
+      "category": "Other",
+      "avg_engagement": 3.46,
+      "channels": 142
+    },
+    {
+      "category": "Education",
+      "avg_engagement": 3.46,
+      "channels": 73
+    },
+    {
+      "category": "Beauty & Makeup",
+      "avg_engagement": 3.44,
+      "channels": 17
+    },
+    {
+      "category": "Entertainment",
+      "avg_engagement": 3.41,
+      "channels": 71
+    }
+  ]
+}
