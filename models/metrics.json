@@ -3,120 +3,145 @@
     {
       "model": "Decision Tree (Baseline)",
       "type": "Single Tree",
-      "r2": 0.0319,
-      "rmse": 2.614,
-      "mae": 1.8971
+      "r2": 0.5797,
+      "rmse": 44983.9,
+      "mae": 14841.4
     },
     {
       "model": "Random Forest (Bagging)",
       "type": "Bagging",
-      "r2": 0.1641,
-      "rmse": 2.4289,
-      "mae": 1.8391
+      "r2": 0.6399,
+      "rmse": 43793.1,
+      "mae": 14794.9
     },
     {
-      "model": "CatBoost (Boosting)",
+      "model": "XGBoost (Boosting)",
       "type": "Boosting",
-      "r2": 0.1334,
-      "rmse": 2.4731,
-      "mae": 1.8669
+      "r2": 0.6197,
+      "rmse": 40855.8,
+      "mae": 14235.5
     },
     {
       "model": "RF + ANN Hybrid (Stacking)",
       "type": "Stacking Hybrid",
-      "r2": 0.1588,
-      "rmse": 2.4366,
-      "mae": 1.8324
+      "r2": 0.646,
+      "rmse": 39378.3,
+      "mae": 14116.2
     }
   ],
   "meta_weights": {
-    "Random Forest": 0.794,
-    "ANN (MLPRegressor)": 0.206
+    "Random Forest": 0.861,
+    "ANN (MLPRegressor)": 0.139
   },
   "feature_importance": [
     {
-      "feature": "category",
-      "importance": 0.3389
+      "feature": "Views",
+      "importance": 0.2157
     },
     {
-      "feature": "log_videos",
-      "importance": 0.1436
+      "feature": "log_views",
+      "importance": 0.204
     },
     {
-      "feature": "views_per_subscriber",
-      "importance": 0.1355
+      "feature": "log_subscribers",
+      "importance": 0.1037
+    },
+    {
+      "feature": "Subscribers",
+      "importance": 0.0926
     },
     {
       "feature": "Videos",
-      "importance": 0.1101
+      "importance": 0.0725
+    },
+    {
+      "feature": "log_videos",
+      "importance": 0.0692
     },
     {
       "feature": "videos_per_month",
-      "importance": 0.0714
+      "importance": 0.0682
     },
     {
-      "feature": "channel_age_months",
-      "importance": 0.047
-    },
-    {
-      "feature": "subscribers_per_video",
-      "importance": 0.0415
-    },
-    {
-      "feature": "views_per_video",
-      "importance": 0.0333
+      "feature": "views_per_subscriber",
+      "importance": 0.0677
     }
   ],
   "eda_categories": [
     {
-      "category": "Gaming",
-      "avg_engagement": 6.63,
-      "channels": 52
-    },
-    {
-      "category": "Comedy",
-      "avg_engagement": 4.19,
-      "channels": 28
-    },
-    {
-      "category": "Technology",
-      "avg_engagement": 4.09,
-      "channels": 65
-    },
-    {
-      "category": "Pets & Animals",
-      "avg_engagement": 3.9,
-      "channels": 24
-    },
-    {
       "category": "Music",
-      "avg_engagement": 3.86,
-      "channels": 153
+      "avg_engagement": 25176.0,
+      "channels": 161
     },
     {
-      "category": "Animation",
-      "avg_engagement": 3.52,
-      "channels": 15
+      "category": "News & Current Events",
+      "avg_engagement": 10400.0,
+      "channels": 114
     },
     {
-      "category": "Other",
-      "avg_engagement": 3.46,
-      "channels": 142
-    },
-    {
-      "category": "Education",
-      "avg_engagement": 3.46,
-      "channels": 73
-    },
-    {
-      "category": "Beauty & Makeup",
-      "avg_engagement": 3.44,
+      "category": "Health & Wellness",
+      "avg_engagement": 10057.0,
       "channels": 17
     },
     {
+      "category": "Lifestyle Influencers & Creators",
+      "avg_engagement": 7982.0,
+      "channels": 15
+    },
+    {
+      "category": "Education",
+      "avg_engagement": 7216.0,
+      "channels": 82
+    },
+    {
+      "category": "Food & Cooking",
+      "avg_engagement": 7129.0,
+      "channels": 43
+    },
+    {
+      "category": "Vlogs & Daily Life",
+      "avg_engagement": 5724.0,
+      "channels": 25
+    },
+    {
+      "category": "Animation",
+      "avg_engagement": 3493.0,
+      "channels": 20
+    },
+    {
+      "category": "Other",
+      "avg_engagement": 3112.0,
+      "channels": 152
+    },
+    {
       "category": "Entertainment",
-      "avg_engagement": 3.41,
-      "channels": 71
+      "avg_engagement": 2546.0,
+      "channels": 87
     }
+  ],
+  "categories": [
+    "Animation",
+    "Autos & Vehicles",
+    "Beauty & Makeup",
+    "Business & Entrepreneurship",
+    "Comedy",
+    "DIY & Home Improvement",
+    "Education",
+    "Entertainment",
+    "Food & Cooking",
+    "Gaming",
+    "Health & Wellness",
+    "Lifestyle Influencers & Creators",
+    "Movies & Film",
+    "Music",
+    "Nature & Environment",
+    "News & Current Events",
+    "Other",
+    "Pets & Animals",
+    "Religion & Spirituality",
+    "Sports",
+    "Technology",
+    "Travel",
+    "Vlogs & Daily Life"
   ]
 }
